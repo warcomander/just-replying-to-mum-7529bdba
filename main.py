@@ -1,61 +1,67 @@
-"""Just Replying to Mum -- one sentence about the morning lie.
+"""Just Replying to Mum.
 
-The lie is small and respectable: at 6:07 he is only answering his
-mother, a thirty-second kindness before getting up. The clock gives
-him away. By 6:29 he is still in bed, and what the twenty-two minutes
-bought was not a reply but three strangers' wedding photos, absorbed
-in detail, while the one thing his mother actually asked about --
-Sunday lunch -- remains completely unknown. The sentence holds the
-excuse, the two timestamps that betray it, and the useless knowledge
-it purchased, in one breath and in the plain voice of a man who has
-done this every morning this week.
+One sentence, 127 characters, about the smallest respectable lie of
+the morning. At 6:07 the excuse is kindness: he is only answering his
+mother before getting up, a thirty-second errand. By 6:29 the clock
+has exposed him. He is still in bed, and the twenty-two minutes have
+bought him detailed knowledge of three strangers' wedding photos --
+the dresses, the cake, the cousin nobody can name -- while the one
+question his mother actually asked, about Sunday lunch, is still
+unanswered. That gap is the whole entry: the lie sounds like love,
+the evidence is a man scrolling in the dark, and the tail lands on
+the lunch he knows nothing about.
 
-The program validates that the entry obeys the competition shape --
-a single line of 1 to 240 characters, no wrapping quotes, no edge
-whitespace, exactly one sentence ending in a full stop -- and then
-writes it, followed by one newline, to /output/entry.txt as UTF-8.
+Running this file checks the sentence against the competition shape
+(one line, 1-240 characters, exactly one full stop at the end, no
+wrapping quotes, no stray whitespace) and writes it, plus a single
+newline, to /output/entry.txt in UTF-8.
 """
 
 import os
 import sys
 
-ENTRY = (
+SENTENCE = (
     "Just replying to Mum, I tell myself at 6:07, and by 6:29 I know "
     "three strangers' wedding photos and nothing about Sunday lunch."
 )
 
-OUTPUT_PATH = "/output/entry.txt"
+DESTINATION = "/output/entry.txt"
+MAX_CHARS = 240
 
 
-def validate_entry(text):
-    """Raise ValueError unless text is one clean, single sentence."""
-    if not isinstance(text, str):
-        raise ValueError("entry must be a string")
-    if not 1 <= len(text) <= 240:
-        raise ValueError(f"entry length {len(text)} outside 1-240 characters")
+def check_shape(text):
+    """Return text unchanged, or raise ValueError naming the flaw."""
+    problems = []
+    if not text:
+        problems.append("empty")
+    if len(text) > MAX_CHARS:
+        problems.append(f"{len(text)} chars over the {MAX_CHARS} cap")
     if text != text.strip():
-        raise ValueError("entry must not have leading or trailing whitespace")
-    if "\n" in text or "\r" in text or "\t" in text:
-        raise ValueError("entry must be a single line without tabs")
+        problems.append("edge whitespace")
+    if any(ch in text for ch in "\n\r\t"):
+        problems.append("not a single line")
     if "  " in text:
-        raise ValueError("entry must not contain double spaces")
-    if any(ord(char) < 32 for char in text):
-        raise ValueError("entry must not contain control characters")
-    if text[0] in "\"'" and text[-1] == text[0]:
-        raise ValueError("entry must not be wrapped in quotes")
-    if not text.endswith("."):
-        raise ValueError("entry must end with a full stop")
-    terminators = sum(text.count(mark) for mark in ".!?")
-    if terminators != 1:
-        raise ValueError("entry must be exactly one sentence")
+        problems.append("double space")
+    if any(ord(ch) < 32 for ch in text):
+        problems.append("control character")
+    if text.count(".") != 1 or not text.endswith("."):
+        problems.append("not exactly one sentence ending in a full stop")
+    if "!" in text or "?" in text:
+        problems.append("extra sentence terminator")
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
+        problems.append("wrapped in quotes")
+    if problems:
+        raise ValueError("entry shape: " + "; ".join(problems))
     return text
 
 
 def main():
-    sentence = validate_entry(ENTRY)
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(sentence + "\n")
+    line = check_shape(SENTENCE)
+    folder = os.path.dirname(DESTINATION)
+    os.makedirs(folder, exist_ok=True)
+    with open(DESTINATION, "w", encoding="utf-8", newline="\n") as out:
+        out.write(line)
+        out.write("\n")
     return 0
 
 
